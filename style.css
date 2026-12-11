@@ -176,3 +176,18 @@ body{overflow-x:hidden}
 .rel .ver{max-width:100%;overflow-wrap:anywhere;word-break:break-word;line-height:1.6}
 .rel .kv dd{overflow-wrap:anywhere;word-break:break-word}
 .rel .ver.ch{direction:rtl;text-align:right;font-size:15px;letter-spacing:0;font-weight:700}
+
+/* --- صن بلص --- */
+.sptile{display:flex;align-items:center;gap:11px;margin:12px 0 4px;padding:12px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:inherit}
+.sptile:active{transform:scale(.995)}
+.sptile .spic{flex:0 0 34px;line-height:0}
+.sptile .sptx{flex:1;min-width:0;display:block}
+.sptile .sptx b{display:block;font-size:15px}
+.sptile .sptx i{display:block;font-style:normal;font-size:11.5px;color:var(--ink3);margin-top:2px}
+.sptile .chev{color:var(--ink3)}
+.row.sp{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.row.sp .ttl{flex:1;min-width:0;text-decoration:none;color:inherit}
+.row.sp .ttl b{display:block;font-size:14px}
+.row.sp .ttl span{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px}
+.btn.mini-go{flex:0 0 auto;padding:8px 12px;font-size:12.5px;background:linear-gradient(150deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:10px}
+.row.sp .chev{color:var(--ink3);line-height:0}
