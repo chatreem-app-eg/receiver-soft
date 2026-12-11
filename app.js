@@ -179,6 +179,18 @@
     + '<rect x="19" y="19" width="10" height="10" rx="2" fill="#ffd68a"/>'
     + '</svg>';
 
+  var SCAN_ICON = '<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">'
+    + '<defs><radialGradient id="scg" cx="30%" cy="14%" r="98%">'
+    + '<stop offset="0" stop-color="#33333a"/><stop offset=".45" stop-color="#17171b"/><stop offset="1" stop-color="#070709"/>'
+    + '</radialGradient></defs>'
+    + '<rect x="1" y="1" width="46" height="46" rx="11" fill="url(#scg)"/>'
+    + '<g fill="none" stroke="#ffd68a" stroke-width="2.8" stroke-linecap="round">'
+    + '<path d="M10 17v-4a3 3 0 0 1 3-3h4M38 17v-4a3 3 0 0 0-3-3h-4M10 31v4a3 3 0 0 0 3 3h4M38 31v4a3 3 0 0 1-3 3h-4"/>'
+    + '</g>'
+    + '<circle cx="24" cy="24" r="6.5" fill="none" stroke="#ffcf6b" stroke-width="2.6"/>'
+    + '<circle cx="24" cy="24" r="2.2" fill="#ffd68a"/>'
+    + '</svg>';
+
   var SP_ORDER = ['1506HV','1506TV','1506LV','1506G','1506T/F','2507','2517'];
 
   function spCode(m) {
@@ -276,9 +288,13 @@
 
     var spm = sunplusModels();
     var spr = spm.reduce(function (n, m) { return n + (m.releases_count || 0); }, 0);
-    html += '<a class="sptile" href="#/sunplus"><span class="spic">' + SP_ICON + '</span>'
-      + '<span class="sptx"><b>سوفتات صن بلص</b><i>' + spm.length + ' موديل · ' + spr + ' إصدار · مرتبة بكود المعالج</i></span>'
-      + '<span class="chev">' + ICON.chev + '</span></a>';
+    var tiles = '<a class="tile" href="#/sunplus"><span class="tic">' + SP_ICON + '</span>'
+      + '<span class="ttx"><b>سوفتات صن بلص</b><i>' + spm.length + ' موديل · ' + spr + ' إصدار</i></span></a>';
+    if (window.SOFTBOOK_SCAN) {
+      tiles += '<a class="tile" href="scan.html"><span class="tic">' + SCAN_ICON + '</span>'
+        + '<span class="ttx"><b>اعرف السوفت</b><i>صوّر شاشة الرسيفر</i></span></a>';
+    }
+    html += '<div class="tiles">' + tiles + '</div>';
     html += '<div class="sec"><h2>الماركات (' + list.length + ')</h2><a href="#/sources">من أين البيانات؟</a></div>';
     html += '<div class="grid">' + (list.map(function (b) {
       return '<a class="bcard" href="#/b/' + b.id + '">'
