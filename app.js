@@ -166,6 +166,76 @@
       + '</div>';
   }
 
+
+  var SP_ICON = '<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">'
+    + '<defs><radialGradient id="spg" cx="30%" cy="14%" r="98%">'
+    + '<stop offset="0" stop-color="#33333a"/><stop offset=".45" stop-color="#17171b"/><stop offset="1" stop-color="#070709"/>'
+    + '</radialGradient></defs>'
+    + '<rect x="1" y="1" width="46" height="46" rx="11" fill="url(#spg)"/>'
+    + '<g stroke="#ffcf6b" stroke-width="2.6" stroke-linecap="round">'
+    + '<path d="M12 17h-4M12 24h-4M12 31h-4M36 17h4M36 24h4M36 31h4"/>'
+    + '</g>'
+    + '<rect x="12" y="12" width="24" height="24" rx="5" fill="none" stroke="#ffd68a" stroke-width="2.6"/>'
+    + '<rect x="19" y="19" width="10" height="10" rx="2" fill="#ffd68a"/>'
+    + '</svg>';
+
+  var SP_ORDER = ['1506HV','1506TV','1506LV','1506G','1506T/F','2507','2517'];
+
+  function spCode(m) {
+    var s = ((m.chipset_family || '') + ' ' + (m.name || '')).toUpperCase();
+    if (/1506\s*HV/.test(s)) return '1506HV';
+    if (/1506\s*TV/.test(s)) return '1506TV';
+    if (/1506\s*LV/.test(s)) return '1506LV';
+    if (/1507\s*G/.test(s)) return '1507G';
+    if (/1506\s*G/.test(s)) return '1506G';
+    if (/1506\s*(T|F)/.test(s)) return '1506T/F';
+    if (/2507\s*L/.test(s)) return '2507';
+    if (/2507/.test(s)) return '2507';
+    if (/2517/.test(s)) return '2517';
+    if (/1506\s*KG/.test(s)) return '1506KG';
+    if (/1506/.test(s)) return '1506';
+    return 'أخرى';
+  }
+
+  function sunplusModels() {
+    var out = [];
+    D.models.forEach(function (m) {
+      var isSp = m.family === 'sunplus' || m.brand === 'daky' || /SUNPLUS/i.test(m.chipset_family || '');
+      if (isSp) out.push(m);
+    });
+    return out;
+  }
+
+  function renderSunplus() {
+    var ms = sunplusModels();
+    var groups = {};
+    ms.forEach(function (m) { var c = spCode(m); (groups[c] = groups[c] || []).push(m); });
+    var codes = Object.keys(groups).sort(function (a, b) {
+      var ia = SP_ORDER.indexOf(a), ib = SP_ORDER.indexOf(b);
+      if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+      return ia - ib || a.localeCompare(b);
+    });
+    var rels = ms.reduce(function (n, m) { return n + (m.releases_count || 0); }, 0);
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / سوفتات صن بلص</div>'
+      + '<section class="hero"><h1>سوفتات صن بلص</h1><p>كل سوفتات المعالج صن بلص في المكتبة، مرتبة بكود المعالج. ' + ms.length + ' موديل و' + rels + ' إصدار.</p></section>';
+    codes.forEach(function (c) {
+      var list = groups[c].sort(function (a, b) { return (b.releases_count || 0) - (a.releases_count || 0) || a.name.localeCompare(b.name); });
+      html += '<div class="sec"><h2>' + esc(c) + ' <span class="mini">' + list.length + ' موديل</span></h2></div>';
+      html += list.map(function (m) {
+        var rel = (m.releases && m.releases[0]) || null;
+        var b = brandById(m.brand) || { name_ar: m.brand };
+        return '<div class="row sp">'
+          + '<a class="ttl" href="#/m/' + esc(m.id) + '"><b>' + esc(m.name) + '</b>'
+          + '<span>' + esc(b.name_ar) + ' · ' + (m.chipset_family ? esc(m.chipset_family) : esc(c)) + (m.flash_mb ? ' · فلاشة ' + m.flash_mb + ' ميجا' : '') + ' · ' + (m.releases_count || 0) + ' إصدار</span></a>'
+          + (rel && rel.file_url ? '<a class="btn mini-go" href="' + esc(rel.file_url) + '" target="_blank" rel="noopener">تحميل</a>' : '')
+          + '<a class="chev" href="#/m/' + esc(m.id) + '">' + ICON.chev + '</a>'
+          + '</div>';
+      }).join('');
+    });
+    html += '<div class="foot">المصادر مذكورة على كل صف داخل صفحة الموديل.</div>';
+    app.innerHTML = html;
+  }
+
   var state = { q: '', filter: 'all' };
 
   function renderHome() {
@@ -204,6 +274,11 @@
       }).join('') || '<div class="empty">لا يوجد موديل بهذا الاسم. جرّب اسم الماركة.</div>';
     }
 
+    var spm = sunplusModels();
+    var spr = spm.reduce(function (n, m) { return n + (m.releases_count || 0); }, 0);
+    html += '<a class="sptile" href="#/sunplus"><span class="spic">' + SP_ICON + '</span>'
+      + '<span class="sptx"><b>سوفتات صن بلص</b><i>' + spm.length + ' موديل · ' + spr + ' إصدار · مرتبة بكود المعالج</i></span>'
+      + '<span class="chev">' + ICON.chev + '</span></a>';
     html += '<div class="sec"><h2>الماركات (' + list.length + ')</h2><a href="#/sources">من أين البيانات؟</a></div>';
     html += '<div class="grid">' + (list.map(function (b) {
       return '<a class="bcard" href="#/b/' + b.id + '">'
@@ -450,6 +525,7 @@
     window.scrollTo(0, 0);
     if (p[0] === 'b' && p[1]) return renderBrand(p[1]);
     if (p[0] === 'm' && p[1]) return renderModel(p[1]);
+    if (p[0] === 'sunplus') return renderSunplus();
     if (p[0] === 'install') return renderInstall(p[1] || 'sunplus');
     if (p[0] === 'sources') return renderSources();
     if (p[0] === 'my') return renderMy();
