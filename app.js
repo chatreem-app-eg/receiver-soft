@@ -133,7 +133,8 @@
     'منتدى عمالقة السات': 'مرفق داخل المنتدى',
     'satdl ثم Fileink': 'وسيط تحميل معروف',
     'GitHub Releases (مرآة المكتبة)': 'مرآة المكتبة نفسها — نفس بايتات الملف الأصلي',
-    'Internet Archive': 'أرشيف عام معروف'
+    'Internet Archive': 'أرشيف عام معروف',
+    'MEGA (FalconSkyTech)': 'MEGA — ملف عام من كتالوج FalconSkyTech'
   };
 
   function sanityBlock(r) {
