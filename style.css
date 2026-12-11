@@ -191,3 +191,5 @@ body{overflow-x:hidden}
 .row.sp .ttl span{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px}
 .btn.mini-go{flex:0 0 auto;padding:8px 12px;font-size:12.5px;background:linear-gradient(150deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:10px}
 .row.sp .chev{color:var(--ink3);line-height:0}
+
+.tiles.one{grid-template-columns:1fr}
