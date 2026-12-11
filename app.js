@@ -127,11 +127,11 @@
   }
 
   var HOSTS = {
-    'toshowbiz / mediafire': 'وسيط معروف: BroDL ← MediaFire',
+    'toshowbiz / mediafire': 'وسيط تحميل معروف',
     'khandishnetwork.net': 'مباشر من كتالوج المصدر',
     'منتدى مصراوى سات': 'مرفق داخل المنتدى',
     'منتدى عمالقة السات': 'مرفق داخل المنتدى',
-    'satdl ثم Fileink': 'وسيط معروف: SatDL ← Fileink'
+    'satdl ثم Fileink': 'وسيط تحميل معروف'
   };
 
   function sanityBlock(r) {
@@ -262,7 +262,7 @@
         + '<dt>الحجم</dt><dd>' + (r.size_mb ? r.size_mb + ' ميجا' : 'غير مذكور') + '</dd>'
         + '<dt>الصيغة</dt><dd>' + (r.file_format ? esc(r.file_format) : 'غير مذكور') + '</dd>'
         + (r.file_name ? '<dt>اسم الملف</dt><dd style="direction:ltr;text-align:right;word-break:break-all;font-size:12px">' + bdi(r.file_name) + '</dd>' : '')
-        + (r.host ? '<dt>الاستضافة</dt><dd>' + esc(r.host) + '<div class="mini ' + (HOSTS[r.host] ? 'ok' : 'bad') + '">' + (HOSTS[r.host] ? 'استضافة مدرجة: ' + HOSTS[r.host] : 'استضافة غير مدرجة — لا تثق بالملف قبل فحصه') + '</div></dd>' : '<dt>الاستضافة</dt><dd>غير مذكورة<div class="mini bad">لا يوجد مستضيف مذكور — لا تثق بالملف قبل فحصه</div></dd>')
+        + (r.host ? '<dt>الاستضافة</dt><dd>' + esc(r.host) + '<div class="mini ' + (HOSTS[r.host] ? 'ok' : 'bad') + '">' + (HOSTS[r.host] ? 'استضافة مدرجة ومعروفة — ' + HOSTS[r.host] : 'استضافة غير مدرجة — لا تثق بالملف قبل فحصه') + '</div></dd>' : '<dt>الاستضافة</dt><dd>غير مذكورة<div class="mini bad">لا يوجد مستضيف مذكور — لا تثق بالملف قبل فحصه</div></dd>')
         + '</dl>';
       if (r.what_it_does) s += '<div class="note"><b>ما يفعله:</b> ' + bdi(r.what_it_does) + '</div>';
       if (r.what_changed) s += '<div class="note"><b>ما تغيّر:</b> ' + bdi(r.what_changed) + '</div>';
