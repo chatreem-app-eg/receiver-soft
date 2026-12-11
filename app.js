@@ -294,7 +294,7 @@
       tiles += '<a class="tile" href="scan.html"><span class="tic">' + SCAN_ICON + '</span>'
         + '<span class="ttx"><b>اعرف السوفت</b><i>صوّر شاشة الرسيفر</i></span></a>';
     }
-    html += '<div class="tiles">' + tiles + '</div>';
+    html += '<div class="tiles' + (window.SOFTBOOK_SCAN ? '' : ' one') + '">' + tiles + '</div>';
     html += '<div class="sec"><h2>الماركات (' + list.length + ')</h2><a href="#/sources">من أين البيانات؟</a></div>';
     html += '<div class="grid">' + (list.map(function (b) {
       return '<a class="bcard" href="#/b/' + b.id + '">'
