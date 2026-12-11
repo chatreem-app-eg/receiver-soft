@@ -76,7 +76,9 @@
   }
   function bdi(str) {
     if (str == null) return '';
-    return esc(str).replace(/([A-Za-z0-9][A-Za-z0-9_.:+\/()\-]*)/g, '<bdi>$1</bdi>');
+    var out = esc(str).replace(/([A-Za-z0-9][A-Za-z0-9_.:+\/()\-]*)/g, '<bdi>$1</bdi>');
+    var ltr = !/[\u0600-\u06FF]/.test(String(str));
+    return ltr ? '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + out + '</span>' : out;
   }
   function brandById(id) { for (var i = 0; i < D.brands.length; i++) if (D.brands[i].id === id) return D.brands[i]; return null; }
   function modelById(id) { for (var i = 0; i < D.models.length; i++) if (D.models[i].id === id) return D.models[i]; return null; }
@@ -96,6 +98,71 @@
     return '<span class="' + t[1] + '">' + t[0] + '</span>';
   }
 
+
+  // ---------- أجهزتي + البلاغات (تخزين محلي فقط) ----------
+  var LS_MY = 'rx-my-devices', LS_REP = 'rx-reports';
+  function lsGet(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : []; } catch (e) { return []; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function myDevices() { return lsGet(LS_MY); }
+  function reports() { return lsGet(LS_REP); }
+
+  function verParts(v) {
+    if (!v) return null;
+    var m = String(v).match(/\d+(?:[.,]\d+)*/g);
+    if (!m) return null;
+    var last = m[m.length - 1].replace(/,/g, '.');
+    var parts = last.split('.').map(function (x) { return parseInt(x, 10) || 0; });
+    return parts.length ? parts : null;
+  }
+  function verCmp(a, b) {
+    var A = verParts(a), B = verParts(b);
+    if (!A || !B) return null;
+    var n = Math.max(A.length, B.length);
+    for (var i = 0; i < n; i++) {
+      var x = A[i] || 0, y = B[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  var HOSTS = {
+    'toshowbiz / mediafire': 'وسيط معروف: BroDL ← MediaFire',
+    'khandishnetwork.net': 'مباشر من كتالوج المصدر',
+    'منتدى مصراوى سات': 'مرفق داخل المنتدى',
+    'منتدى عمالقة السات': 'مرفق داخل المنتدى',
+    'satdl ثم Fileink': 'وسيط معروف: SatDL ← Fileink'
+  };
+
+  function sanityBlock(r) {
+    var s = '<div class="sanity"><div class="sh">فحص الملف قبل التثبيت</div><ul>';
+    s += '<li>الحجم في المصدر: ' + (r.size_mb ? '<b>' + r.size_mb + ' ميجا</b>' : '<b>غير مذكور</b>') + ' — قارنه بحجم الملف بعد التحميل. أي اختلاف يعني: لا تثبّته.</li>';
+    s += '<li>الصيغة: ' + (r.file_format ? '<b>' + esc(r.file_format) + '</b>' : '<b>غير مذكورة</b>') + (/rar|zip|7z/i.test(r.file_format || '') ? ' — فك الضغط أولاً؛ الذي يُثبَّت هو ملف السوفت داخل الأرشيف.' : '') + '</li>';
+    s += '<li>بصمة التحقق: ' + (r.checksum ? bdi(r.checksum) : '<b>المصدر لا ينشر أي بصمة (checksum)</b>، فالتأكد يكون بالحجم ومصدر التحميل فقط.') + '</li>';
+    if (!r.host || !HOSTS[r.host]) s += '<li class="badli">استضافة غير مدرجة في قائمة المصادر: ' + (r.host ? bdi(r.host) : 'بدون استضافة') + ' — لا تثق بالملف قبل فحصه.</li>';
+    s += '</ul></div>';
+    return s;
+  }
+
+  function reportForm(m, r) {
+    return '<details class="rep"><summary>أبلغ عن رابط لا يعمل أو معلومة خطأ</summary>'
+      + '<div class="repbody">'
+      + '<label>نوع البلاغ<select data-rep-kind><option>رابط لا يعمل</option><option>معلومة خطأ</option><option>الحجم لا يطابق المصدر</option><option>استضافة غير معروفة</option><option>أخرى</option></select></label>'
+      + '<label>تفاصيل (اختياري)<textarea data-rep-note rows="2" placeholder="مثال: الرابط يرجع 404"></textarea></label>'
+      + '<button class="btn" data-act="report" data-mid="' + esc(m.id) + '" data-rid="' + esc(r.id || '') + '">حفظ البلاغ على هذا الجهاز</button>'
+      + '<div class="mini">يُحفظ البلاغ داخل المتصفح بدون سيرفر، ويمكنك نسخه من صفحة البلاغات ومشاركته.</div>'
+      + '</div></details>';
+  }
+
+  function addDeviceForm(m) {
+    var lat = m.releases[0] || {};
+    return '<div class="adddev"><div class="ah">أضف هذا الجهاز إلى «أجهزتي»</div>'
+      + '<label>الإصدار المثبّت على جهازك الآن<input data-myver value="' + esc(lat.version || '') + '" placeholder="مثال: V1.11.23209"></label>'
+      + '<button class="btn" data-act="save-device" data-mid="' + esc(m.id) + '">حفظ الجهاز</button>'
+      + '<div class="mini">يُحفظ في هذا المتصفح فقط، بدون حساب ولا سيرفر. بعد الحفظ سنقارنه بأحدث إصدار تلقائياً.</div>'
+      + '</div>';
+  }
+
   var state = { q: '', filter: 'all' };
 
   function renderHome() {
@@ -112,12 +179,15 @@
     var html = ''
       + '<section class="hero"><h1>اعرف أحدث سوفت لجهازك</h1>'
       + '<p>اختر الماركة ثم الموديل، وشوف آخر إصدار وتاريخه وحجمه ومصدره.</p></section>'
+      + '<div class="freewarn"><b>السوفت مجاني.</b> أي حد يطلب منك فلوس مقابل سوفت رسيفر ليس جهة رسمية. الملفات هنا مجانية من مصادرها، وأي مبلغ تدفعه يكون لصيانة أو فني، وليس ثمناً للسوفت.</div>'
       + '<div class="search">' + ICON.search + '<input id="q" type="search" placeholder="ابحث بماركة أو موديل…" value="' + esc(state.q) + '"></div>'
       + '<div class="chips">'
       + '<button class="chip ' + (state.filter === 'all' ? 'on' : '') + '" data-f="all">كل الماركات</button>'
       + '<button class="chip ' + (state.filter === 'sunplus' ? 'on' : '') + '" data-f="sunplus">صن بلص / داكي</button>'
       + '<button class="chip ' + (state.filter === 'level' ? 'on' : '') + '" data-f="level">ليفل</button>'
       + '<a class="chip" href="#/install">خطوات التحديث</a>'
+      + '<a class="chip" href="#/my">أجهزتي</a>'
+      + '<a class="chip" href="#/reports">البلاغات</a>'
       + '<a class="chip" href="#/sources">المصادر</a>'
       + '</div>';
 
@@ -173,12 +243,13 @@
     var fam = m.family || 'unknown';
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / <a href="#/b/' + b.id + '">' + esc(b.name_ar) + '</a></div>'
       + '<div class="mhead"><h1>' + esc(m.name) + '</h1><div class="mmeta">'
-      + '<span class="pill">' + esc(FAMILY[fam] || fam) + '</span>';
+      + (fam === 'unknown' ? '' : '<span class="pill">' + esc(FAMILY[fam] || fam) + '</span>');
     if (m.chipset_family) html += '<span class="pill grey">' + esc(m.chipset_family) + '</span>';
     if (m.flash_mb) html += '<span class="pill grey">فلاشة ' + m.flash_mb + ' ميجا</span>';
     if (m.ram_mb) html += '<span class="pill grey">رام ' + m.ram_mb + ' جيجا</span>';
     html += '</div></div>';
     if (m.variant_note) html += '<div class="note">' + bdi(m.variant_note) + '</div>';
+    html += addDeviceForm(m);
 
     html += '<div class="sec"><h2>الإصدارات (' + m.releases_count + ')</h2><a href="#/install/' + fam + '">خطوات التحديث</a></div>';
     html += m.releases.map(function (r, idx) {
@@ -191,7 +262,7 @@
         + '<dt>الحجم</dt><dd>' + (r.size_mb ? r.size_mb + ' ميجا' : 'غير مذكور') + '</dd>'
         + '<dt>الصيغة</dt><dd>' + (r.file_format ? esc(r.file_format) : 'غير مذكور') + '</dd>'
         + (r.file_name ? '<dt>اسم الملف</dt><dd style="direction:ltr;text-align:right;word-break:break-all;font-size:12px">' + bdi(r.file_name) + '</dd>' : '')
-        + (r.host ? '<dt>الاستضافة</dt><dd>' + esc(r.host) + '</dd>' : '')
+        + (r.host ? '<dt>الاستضافة</dt><dd>' + esc(r.host) + '<div class="mini ' + (HOSTS[r.host] ? 'ok' : 'bad') + '">' + (HOSTS[r.host] ? 'استضافة مدرجة: ' + HOSTS[r.host] : 'استضافة غير مدرجة — لا تثق بالملف قبل فحصه') + '</div></dd>' : '<dt>الاستضافة</dt><dd>غير مذكورة<div class="mini bad">لا يوجد مستضيف مذكور — لا تثق بالملف قبل فحصه</div></dd>')
         + '</dl>';
       if (r.what_it_does) s += '<div class="note"><b>ما يفعله:</b> ' + bdi(r.what_it_does) + '</div>';
       if (r.what_changed) s += '<div class="note"><b>ما تغيّر:</b> ' + bdi(r.what_changed) + '</div>';
@@ -201,6 +272,7 @@
         + '<a class="btn ghost" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">صفحة المصدر</a>'
         + '</div>';
       if (r.file_url && r.file_check && r.file_check.note) s += '<div class="src">فحص الرابط: ' + bdi(r.file_check.note) + '</div>';
+      s += sanityBlock(r) + reportForm(m, r);
       return s + '</div>';
     }).join('');
     app.innerHTML = html;
@@ -218,7 +290,81 @@
         var cls = r.s === 'ok' ? 'ok' : r.s === 'warn' ? 'warn' : 'bad';
         return '<div class="route"><div class="rh"><b>' + esc(r.n) + '</b><span class="pill ' + cls + '">' + esc(r.t) + '</span></div><p>' + esc(r.d) + '</p>' + (r.w ? '<div class="note">' + esc(r.w) + '</div>' : '') + '</div>';
       }).join('')
+      + backupBlock() + troubleBlock()
       + '<div class="note">قبل أي تحديث: تأكد أن الموديل مطابق تماماً، واستخدم كهرباء ثابتة، ولا تفصل الجهاز أثناء التحديث.</div>';
+    app.innerHTML = html;
+  }
+
+
+  function backupBlock() {
+    return '<div class="route"><div class="rh"><b>قبل التحديث: خذ نسخة احتياطية</b><span class="pill warn">مهم</span></div>'
+      + '<p>سجّل بيانات جهازك قبل أي تحديث: الموديل، المعالج، حجم الفلاشة، الرام، والإصدار الحالي (من قائمة المعلومات في الجهاز). صوّر الشاشة بورقة أو موبايل.</p>'
+      + '<p>احفظ ملف الإعدادات/القنوات من قائمة الجهاز على فلاشة إن كان الخيار موجوداً (Backup to USB).</p>'
+      + '<p>لا يوجد مسار موثّق لسحب (dump) السوفت الأصلي من أجهزة صن بلص/داكي عبر الكمبيوتر، فالقاعدة: احتفظ بالملف الذي جاء مع الجهاز أو من نفس الإصدار قبل التحديث حتى تستطيع الرجوع.</p>'
+      + '<div class="note">كهرباء ثابتة، وكابل/فلاشة سليمة، ولا تفصل الجهاز أثناء الكتابة.</div></div>';
+  }
+  function troubleBlock() {
+    return '<div class="route"><div class="rh"><b>إذا وقف الجهاز على ON أو اللمبة الحمراء</b><span class="pill grey">حل المشاكل</span></div>'
+      + '<p><b>واقف على ON:</b> جرّب فلاشة صغيرة FAT32 (2 أو 4 جيجا) وملف السوفت في الجذر فقط، وجرّب منفذ USB آخر، وافصل الكهرباء 10 ثوانٍ ثم أعد المحاولة. لو ظل واقفاً فالملف غالباً غير مطابق للمعالج أو حجم الفلاشة: أوقف المحاولات ولا تجرّب ملفات أخرى عشوائياً.</p>'
+      + '<p><b>لمبة حمراء فقط:</b> تأكد من الكهرباء أولاً ثم أعد التشغيل. لو استمرت، فالحل لودر سيريال (RS232) من كمبيوتر ويندوز وليس فلاشة.</p>'
+      + '<p><b>بعد نجاح التحديث:</b> افصل الكهرباء، أعد التشغيل، ثم اعمل ضبط مصنع كما يطلب المصدر في ملاحظاته.</p></div>';
+  }
+
+
+  function renderMy() {
+    var list = myDevices();
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / أجهزتي</div>'
+      + '<div class="mhead"><h1>أجهزتي</h1></div>'
+      + '<div class="note">كل جهاز تحفظه هنا نقارنه بأحدث إصدار في المكتبة ونقول لك إن كان فيه أحدث. الحفظ داخل هذا المتصفح فقط.</div>';
+    if (!list.length) {
+      html += '<div class="empty">لا يوجد جهاز محفوظ بعد.<br><a class="btn ghost" href="#/">اختر ماركة ثم موديل</a></div>';
+    } else {
+      html += list.map(function (d) {
+        var m = modelById(d.mid);
+        if (!m) return '<div class="rel"><div class="hd"><span class="ver">' + bdi(d.mid) + '</span><span class="pill bad">الموديل غير موجود في المكتبة</span></div><button class="btn ghost" data-act="del-device" data-mid="' + esc(d.mid) + '">حذف</button></div>';
+        var lat = m.releases[0] || {};
+        var cmp = verCmp(d.ver, lat.version);
+        var badge;
+        if (!lat.version) badge = '<span class="pill warn">أحدث إصدار في المكتبة بدون رقم</span>';
+        else if (cmp === null) badge = '<span class="pill warn">لا يمكن المقارنة: إصدارك غير مرقّم</span>';
+        else if (cmp > 0) badge = '<span class="pill ok">جهازك أحدث من المكتبة</span>';
+        else if (cmp < 0) badge = '<span class="pill warn">يوجد إصدار أحدث</span>';
+        else badge = '<span class="pill ok">نفس أحدث إصدار</span>';
+        var b = brandById(m.brand) || { name_ar: m.brand, id: m.brand };
+        return '<div class="rel"><div class="hd"><span class="ver">' + esc(m.name) + '</span>' + badge + '</div>'
+          + '<div class="mini">' + esc(b.name_ar) + (m.chipset_family ? ' · ' + esc(m.chipset_family) : '') + (m.flash_mb ? ' · فلاشة ' + m.flash_mb + ' ميجا' : '') + (m.ram_mb ? ' · رام ' + m.ram_mb + ' جيجا' : '') + '</div>'
+          + '<table class="cmp"><tr><th></th><th>جهازك</th><th>أحدث إصدار</th></tr>'
+          + '<tr><td>الإصدار</td><td>' + (d.ver ? esc(d.ver) : 'غير مذكور') + '</td><td>' + (lat.version ? esc(lat.version) : 'بدون رقم') + '</td></tr>'
+          + '<tr><td>التاريخ</td><td>—</td><td><bdi>' + esc(lat.date || 'غير مذكور') + '</bdi></td></tr>'
+          + '<tr><td>الحجم</td><td>—</td><td>' + (lat.size_mb ? lat.size_mb + ' ميجا' : 'غير مذكور') + '</td></tr>'
+          + '<tr><td>الصيغة</td><td>—</td><td>' + (lat.file_format ? esc(lat.file_format) : 'غير مذكور') + '</td></tr></table>'
+          + '<div class="btns">'
+          + '<a class="btn ghost" href="#/m/' + esc(m.id) + '">صفحة الموديل</a>'
+          + (lat.file_url ? '<a class="btn" href="' + esc(lat.file_url) + '" target="_blank" rel="noopener">تحميل الأحدث</a>' : '')
+          + '<button class="btn ghost" data-act="del-device" data-mid="' + esc(m.id) + '">حذف</button>'
+          + '</div></div>';
+      }).join('');
+    }
+    app.innerHTML = html;
+  }
+
+  function renderReports() {
+    var list = reports();
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / البلاغات</div>'
+      + '<div class="mhead"><h1>البلاغات المحفوظة</h1></div>'
+      + '<div class="note">البلاغات محفوظة داخل هذا المتصفح فقط، وليست مرسلة لأي حد. انسخها وشاركها مع من يدير المكتبة.</div>';
+    if (!list.length) {
+      html += '<div class="empty">لا توجد بلاغات بعد.<br>افتح أي إصدار واستخدم «أبلغ عن رابط لا يعمل أو معلومة خطأ».</div>';
+    } else {
+      html += '<div class="btns"><button class="btn ghost" data-act="copy-reports">نسخ كل البلاغات</button><button class="btn ghost" data-act="clear-reports">حذف الكل</button></div>';
+      html += list.map(function (x, i) {
+        var m = modelById(x.mid);
+        return '<div class="rel"><div class="hd"><span class="ver">' + esc(m ? m.name : x.mid) + '</span><span class="pill grey">' + esc(x.kind) + '</span></div>'
+          + '<div class="kv2">الإصدار: ' + (x.ver ? esc(x.ver) : 'بدون رقم') + ' · ' + bdi(x.when) + '</div>'
+          + (x.note ? '<div class="note">' + esc(x.note) + '</div>' : '')
+          + '<button class="btn ghost" data-act="del-report" data-i="' + i + '">حذف البلاغ</button></div>';
+      }).join('');
+    }
     app.innerHTML = html;
   }
 
@@ -243,8 +389,75 @@
     if (p[0] === 'm' && p[1]) return renderModel(p[1]);
     if (p[0] === 'install') return renderInstall(p[1] || 'sunplus');
     if (p[0] === 'sources') return renderSources();
+    if (p[0] === 'my') return renderMy();
+    if (p[0] === 'reports') return renderReports();
     return renderHome();
   }
+
+
+  // ---------- أحداث الأزرار ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    var mid = t.getAttribute('data-mid');
+    if (act === 'save-device') {
+      var box = t.closest('.adddev');
+      var inp = box ? box.querySelector('[data-myver]') : null;
+      var m = modelById(mid);
+      if (!m) return;
+      var list = myDevices().filter(function (d) { return d.mid !== mid; });
+      list.unshift({ mid: mid, ver: inp ? inp.value.trim() : '', at: Date.now() });
+      if (!lsSet(LS_MY, list)) { t.textContent = 'تعذّر الحفظ في هذا المتصفح'; return; }
+      t.textContent = 'تم الحفظ ✓';
+      setTimeout(function () { location.hash = '#/my'; }, 350);
+      return;
+    }
+    if (act === 'del-device') {
+      lsSet(LS_MY, myDevices().filter(function (d) { return d.mid !== mid; }));
+      renderMy();
+      return;
+    }
+    if (act === 'report') {
+      var f = t.closest('.repbody');
+      var kind = f ? (f.querySelector('[data-rep-kind]') || {}).value : 'بلاغ';
+      var note = f ? (f.querySelector('[data-rep-note]') || {}).value : '';
+      var m2 = modelById(mid);
+      var rel = m2 ? m2.releases.filter(function (r) { return (r.id || '') === (t.getAttribute('data-rid') || ''); })[0] : null;
+      var all = reports();
+      all.unshift({
+        mid: mid, kind: kind || 'بلاغ', note: (note || '').trim(),
+        ver: rel ? (rel.version || '') : '',
+        page: rel ? rel.page_url : (m2 ? m2.releases[0].page_url : ''),
+        when: new Date().toLocaleString('ar-EG')
+      });
+      if (!lsSet(LS_REP, all)) { t.textContent = 'تعذّر الحفظ في هذا المتصفح'; return; }
+      t.textContent = 'تم حفظ البلاغ ✓';
+      t.disabled = true;
+      return;
+    }
+    if (act === 'del-report') {
+      var i = parseInt(t.getAttribute('data-i'), 10);
+      var arr = reports(); arr.splice(i, 1); lsSet(LS_REP, arr); renderReports();
+      return;
+    }
+    if (act === 'clear-reports') {
+      lsSet(LS_REP, []); renderReports();
+      return;
+    }
+    if (act === 'copy-reports') {
+      var txt = reports().map(function (x) {
+        var mm = modelById(x.mid);
+        return (mm ? mm.name : x.mid) + ' | ' + (x.ver || 'بدون رقم') + ' | ' + x.kind + (x.note ? ' | ' + x.note : '') + ' | ' + x.when + (x.page ? ' | ' + x.page : '');
+      }).join('\n');
+      try {
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        else { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+        t.textContent = 'تم النسخ ✓';
+      } catch (err) { t.textContent = 'انسخ يدوياً: ' + txt.slice(0, 40); }
+      return;
+    }
+  });
 
   // theme
   var root = document.documentElement;
