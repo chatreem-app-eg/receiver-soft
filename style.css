@@ -138,3 +138,31 @@ html[data-theme="night"] .pill{color:var(--accent)}
 .tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--ink2)}
 .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .src{font-size:11.5px;color:var(--ink3);margin-top:8px;direction:ltr;text-align:right;word-break:break-all}
+
+/* أجهزتي + فحص الملف + البلاغات */
+.freewarn{margin:10px 0 14px;padding:11px 13px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--ink);border-radius:12px;font-size:12.5px;line-height:1.75}
+.freewarn b{color:var(--warn)}
+.adddev{margin:12px 0;padding:12px 13px;border:1px solid var(--line);background:var(--card);border-radius:14px}
+.adddev .ah{font-weight:800;font-size:13.5px;margin-bottom:8px}
+.adddev label{display:block;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.adddev input{width:100%;margin-top:5px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);font:inherit;font-size:13px;direction:ltr;text-align:left}
+.mini{font-size:11.5px;color:var(--ink3);line-height:1.7;margin-top:6px}
+.mini.ok{color:var(--ok)}
+.mini.bad{color:var(--bad)}
+.sanity{margin-top:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.sanity .sh{font-weight:800;font-size:12.5px;margin-bottom:6px}
+.sanity ul{margin:0;padding-inline-start:18px}
+.sanity li{font-size:12px;color:var(--ink2);line-height:1.8;margin-bottom:4px}
+.sanity .badli{color:var(--bad);font-weight:700}
+.rep{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.rep summary{cursor:pointer;padding:10px 13px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.repbody{padding:0 13px 12px}
+.repbody label{display:block;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.repbody select,.repbody textarea{width:100%;margin-top:5px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px}
+.repbody .btn{width:100%}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:12px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:7px 8px;text-align:right}
+table.cmp th{background:var(--bg2);font-weight:700;color:var(--ink2)}
+.kv2{font-size:12px;color:var(--ink2);margin:4px 0 8px}
+footer.foot{padding:16px 14px 26px;color:var(--ink3);font-size:11.5px;line-height:1.8;text-align:center}
+footer.foot b{color:var(--warn)}
