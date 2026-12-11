@@ -186,6 +186,7 @@
       + '<button class="chip ' + (state.filter === 'sunplus' ? 'on' : '') + '" data-f="sunplus">صن بلص / داكي</button>'
       + '<button class="chip ' + (state.filter === 'level' ? 'on' : '') + '" data-f="level">ليفل</button>'
       + '<a class="chip" href="#/install">خطوات التحديث</a>'
+      + '<a class="chip" href="#/channels">ملفات القنوات</a>'
       + '<a class="chip" href="#/my">أجهزتي</a>'
       + '<a class="chip" href="#/reports">البلاغات</a>'
       + '<a class="chip" href="#/sources">المصادر</a>'
@@ -368,6 +369,65 @@
     app.innerHTML = html;
   }
 
+
+  // ---------- ملفات القنوات ----------
+  var state2 = { cq: '', clang: 'all', csat: 'all' };
+  function chVal(v, unk) { return v ? esc(v) : '<span class="unk">' + unk + '</span>'; }
+  function renderChannels() {
+    var all = (D.channels || []);
+    var sats = [];
+    all.forEach(function (c) { (c.sats || []).forEach(function (x) { if (sats.indexOf(x) < 0) sats.push(x); }); });
+    var q = state2.cq.trim();
+    var list = all.filter(function (c) {
+      if (state2.clang !== 'all' && (c.lang || '') !== state2.clang) return false;
+      if (state2.csat !== 'all' && (c.sats || []).indexOf(state2.csat) < 0) return false;
+      if (q && c.title.indexOf(q) < 0) return false;
+      return true;
+    });
+    var withDate = all.filter(function (c) { return c.date; }).length;
+    var withSat = all.filter(function (c) { return (c.sats || []).length; }).length;
+    var html = '<div class="crumb"><a href="#/">الرئيسية</a> / ملفات القنوات</div>'
+      + '<div class="mhead"><h1>ملفات القنوات</h1><div class="mmeta">'
+      + '<span class="pill grey">' + all.length + ' ملف</span>'
+      + '<span class="pill grey">' + withDate + ' بتاريخ مذكور</span>'
+      + '<span class="pill grey">' + withSat + ' بقمر مذكور</span></div></div>'
+      + '<div class="note">كل ملف هنا منشور في منتدى عام، والبيانات مأخوذة من عنوان الموضوع ونصه فقط. أي حقل لم يذكره المصدر مكتوب عليه «غير معروف» ولا نخمّنه: الأقمار، الحجم، وجود اللوجوهات، ترتيب القنوات، حجم الخط.</div>'
+      + '<div class="search">' + ICON.search + '<input id="cq" type="search" placeholder="ابحث في ملفات القنوات…" value="' + esc(state2.cq) + '"></div>'
+      + '<div class="chips">'
+      + ['all', 'عربي', 'عربي + إنجليزي', 'إنجليزي'].map(function (l) {
+          var lab = l === 'all' ? 'كل اللغات' : l;
+          return '<button class="chip ' + (state2.clang === l ? 'on' : '') + '" data-chlang="' + esc(l) + '">' + esc(lab) + '</button>';
+        }).join('')
+      + (sats.length ? '<button class="chip ' + (state2.csat === 'all' ? 'on' : '') + '" data-csat="all">كل الأقمار</button>' + sats.map(function (s) {
+          return '<button class="chip ' + (state2.csat === s ? 'on' : '') + '" data-csat="' + esc(s) + '">' + esc(s) + '</button>';
+        }).join('') : '')
+      + '</div>';
+
+    if (!list.length) {
+      html += '<div class="empty">لا يوجد ملف مطابق للفلتر الحالي.<br><button class="btn ghost" data-creset="1">إظهار كل الملفات</button></div>';
+    } else {
+      html += list.map(function (c) {
+        return '<div class="rel"><div class="hd"><span class="ver ch">' + bdi(c.title) + '</span>'
+          + (c.lang ? '<span class="pill">' + esc(c.lang) + '</span>' : '<span class="pill grey">اللغة غير معروفة</span>')
+          + (c.font_weight ? '<span class="pill grey">خط ' + esc(c.font_weight) + '</span>' : '')
+          + '</div>'
+          + '<dl class="kv">'
+          + '<dt>الأقمار</dt><dd>' + (c.sats && c.sats.length ? esc(c.sats.join(' · ')) : chVal(null, 'غير معروف')) + '</dd>'
+          + '<dt>التاريخ</dt><dd>' + (c.date ? '<bdi>' + esc(c.date) + '</bdi>' : chVal(null, 'غير معروف')) + '</dd>'
+          + '<dt>الحجم</dt><dd>' + (c.size_mb ? c.size_mb + ' ميجا' : chVal(null, 'غير معروف')) + '</dd>'
+          + '<dt>وزن الخط</dt><dd>' + (c.font_weight ? esc(c.font_weight) : chVal(null, 'غير معروف')) + '</dd>'
+          + '<dt>حجم الخط</dt><dd>' + chVal(c.font_size, 'غير معروف') + '</dd>'
+          + '<dt>لوجوهات القنوات</dt><dd>' + (c.logos === true ? 'موجودة' : c.logos === false ? 'غير موجودة' : chVal(null, 'غير معروف')) + '</dd>'
+          + '<dt>ترتيب القنوات</dt><dd>' + chVal(c.order, 'غير معروف') + '</dd>'
+          + '<dt>المصدر</dt><dd>' + esc(c.source) + '</dd>'
+          + '</dl>'
+          + '<div class="btns"><a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener">صفحة الملف في المصدر</a></div>'
+          + '</div>';
+      }).join('');
+    }
+    app.innerHTML = html;
+  }
+
   function renderSources() {
     var lc = D.link_check || { file_links: {} };
     var html = '<div class="crumb"><a href="#/">الرئيسية</a> / المصادر</div><div class="mhead"><h1>من أين جاءت البيانات</h1></div>'
@@ -391,6 +451,7 @@
     if (p[0] === 'sources') return renderSources();
     if (p[0] === 'my') return renderMy();
     if (p[0] === 'reports') return renderReports();
+    if (p[0] === 'channels') return renderChannels();
     return renderHome();
   }
 
@@ -401,6 +462,10 @@
     if (!t) return;
     var act = t.getAttribute('data-act');
     var mid = t.getAttribute('data-mid');
+    var cl = t.getAttribute('data-chlang'), cs = t.getAttribute('data-csat');
+    if (cl !== null) { state2.clang = cl; state2.cq = (document.getElementById('cq') || {}).value || state2.cq; renderChannels(); return; }
+    if (cs !== null) { state2.csat = cs; state2.cq = (document.getElementById('cq') || {}).value || state2.cq; renderChannels(); return; }
+    if (t.getAttribute('data-creset')) { state2.clang = 'all'; state2.csat = 'all'; state2.cq = ''; renderChannels(); return; }
     if (act === 'save-device') {
       var box = t.closest('.adddev');
       var inp = box ? box.querySelector('[data-myver]') : null;
@@ -476,6 +541,10 @@
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('rx-theme', next); } catch (e) {}
     paintIcon();
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'cq') { state2.cq = e.target.value; renderChannels(); var i = document.getElementById('cq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   });
 
   window.addEventListener('hashchange', route);
